@@ -6,6 +6,8 @@ from pathlib import Path
 import os
 import shutil
 
+from app.services.data_summary import generate_summary
+
 router = APIRouter(
     prefix="/upload",
     tags=["File Upload"]
@@ -39,23 +41,13 @@ async def upload_file(file: UploadFile = File(...)):
     # Replace NaN with empty string
     df.fillna("", inplace=True)
 
-    preview = df.head(5).to_dict(orient="records")
+    # Generate dataset summary
+    summary = generate_summary(df)
 
     response = {
         "message": "File uploaded successfully",
         "filename": file.filename,
-        "rows": int(df.shape[0]),
-        "columns": int(df.shape[1]),
-        "column_names": list(df.columns),
-        "data_types": {
-            column: str(dtype)
-            for column, dtype in df.dtypes.items()
-        },
-        "missing_values": {
-            column: int(count)
-            for column, count in df.isnull().sum().items()
-        },
-        "preview": preview
+        "summary": summary
     }
 
     return jsonable_encoder(response)
