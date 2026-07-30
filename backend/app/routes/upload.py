@@ -1,53 +1,48 @@
 from fastapi import APIRouter, UploadFile, File
-from fastapi.encoders import jsonable_encoder
 import pandas as pd
-import numpy as np
 from pathlib import Path
-import os
-import shutil
 
-from app.services.data_summary import generate_summary
+from app.storage.dataset_store import save_dataset
 
 router = APIRouter(
     prefix="/upload",
     tags=["File Upload"]
 )
 
-UPLOAD_FOLDER = "app/uploads"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
 
 @router.post("/")
 async def upload_file(file: UploadFile = File(...)):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
 
-    # Save uploaded file
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    try:
 
-    # Read file
-    extension = Path(file.filename).suffix.lower()
+        extension = Path(file.filename).suffix.lower()
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+        if extension == ".csv":
+            df = pd.read_csv(file.file)
 
-    # Replace infinity values with NaN
-    df.replace([np.inf, -np.inf], np.nan, inplace=True)
+        elif extension in [".xlsx", ".xls"]:
+            df = pd.read_excel(file.file)
 
-    # Replace NaN with empty string
-    df.fillna("", inplace=True)
+        else:
+            return {
+                "success": False,
+                "message": "Unsupported file format. Please upload CSV or Excel."
+            }
 
-    # Generate dataset summary
-    summary = generate_summary(df)
+        dataset_id = save_dataset(df)
 
-    response = {
-        "message": "File uploaded successfully",
-        "filename": file.filename,
-        "summary": summary
-    }
+        return {
+            "success": True,
+            "dataset_id": dataset_id,
+            "filename": file.filename,
+            "rows": len(df),
+            "columns": list(df.columns),
+            "message": "Dataset uploaded successfully."
+        }
 
-    return jsonable_encoder(response)
+    except Exception as e:
+
+        return {
+            "success": False,
+            "message": str(e)
+        }

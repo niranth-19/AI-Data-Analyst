@@ -1,7 +1,6 @@
-from fastapi import APIRouter, UploadFile, File
-import pandas as pd
-from pathlib import Path
-import os
+from fastapi import APIRouter
+
+from app.storage.dataset_store import get_dataset
 
 from app.services.data_cleaning import (
     remove_duplicates,
@@ -16,21 +15,17 @@ router = APIRouter(
     tags=["Data Cleaning"]
 )
 
-UPLOAD_FOLDER = "app/uploads"
-
 
 @router.post("/remove-duplicates")
-async def clean_duplicates(file: UploadFile = File(...)):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+async def clean_duplicates(dataset_id: str):
 
-    extension = Path(file.filename).suffix.lower()
+    df = get_dataset(dataset_id)
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+    if df is None:
+        return {
+            "success": False,
+            "message": "Dataset not found."
+        }
 
     result = remove_duplicates(df)
 
@@ -42,17 +37,18 @@ async def clean_duplicates(file: UploadFile = File(...)):
 
 
 @router.post("/fill-missing")
-async def fill_missing(file: UploadFile = File(...), value: str = ""):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+async def fill_missing(
+    dataset_id: str,
+    value: str = ""
+):
 
-    extension = Path(file.filename).suffix.lower()
+    df = get_dataset(dataset_id)
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+    if df is None:
+        return {
+            "success": False,
+            "message": "Dataset not found."
+        }
 
     result = fill_missing_values(df, value)
 
@@ -64,17 +60,15 @@ async def fill_missing(file: UploadFile = File(...), value: str = ""):
 
 
 @router.post("/drop-missing")
-async def drop_missing(file: UploadFile = File(...)):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+async def drop_missing(dataset_id: str):
 
-    extension = Path(file.filename).suffix.lower()
+    df = get_dataset(dataset_id)
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+    if df is None:
+        return {
+            "success": False,
+            "message": "Dataset not found."
+        }
 
     result = drop_missing_values(df)
 
@@ -87,20 +81,18 @@ async def drop_missing(file: UploadFile = File(...)):
 
 @router.post("/rename-column")
 async def rename_columns(
-    file: UploadFile = File(...),
+    dataset_id: str,
     old_name: str = "",
     new_name: str = ""
 ):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
 
-    extension = Path(file.filename).suffix.lower()
+    df = get_dataset(dataset_id)
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+    if df is None:
+        return {
+            "success": False,
+            "message": "Dataset not found."
+        }
 
     result = rename_column(df, old_name, new_name)
 
@@ -112,20 +104,18 @@ async def rename_columns(
 
 @router.post("/change-datatype")
 async def change_datatype(
-    file: UploadFile = File(...),
+    dataset_id: str,
     column_name: str = "",
     new_type: str = ""
 ):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
 
-    extension = Path(file.filename).suffix.lower()
+    df = get_dataset(dataset_id)
 
-    if extension == ".csv":
-        df = pd.read_csv(file_path)
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path)
-    else:
-        return {"error": "Unsupported file type"}
+    if df is None:
+        return {
+            "success": False,
+            "message": "Dataset not found."
+        }
 
     result = change_data_type(df, column_name, new_type)
 

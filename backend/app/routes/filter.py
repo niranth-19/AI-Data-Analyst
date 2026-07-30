@@ -1,39 +1,33 @@
-from fastapi import APIRouter, UploadFile, File
-import pandas as pd
-from pathlib import Path
+from fastapi import APIRouter
 
+from app.storage.dataset_store import get_dataset
 from app.services.data_filter import universal_filter
 
 router = APIRouter(
     prefix="/filter",
-    tags=["Universal Filter"]
+    tags=["Data Filtering"]
 )
 
 
 @router.post("/")
 async def filter_data(
-    file: UploadFile = File(...),
-    column: str = "",
-    operator: str = "",
-    value: str = "",
-    min_value: float = None,
-    max_value: float = None
+    dataset_id: str,
+    column: str,
+    operator: str,
+    value: str = None,
+    min_value: str = None,
+    max_value: str = None
 ):
-    extension = Path(file.filename).suffix.lower()
 
-    if extension == ".csv":
-        df = pd.read_csv(file.file)
+    df = get_dataset(dataset_id)
 
-    elif extension in [".xlsx", ".xls"]:
-        df = pd.read_excel(file.file)
-
-    else:
+    if df is None:
         return {
             "success": False,
-            "message": "Unsupported file type"
+            "message": "Dataset not found."
         }
 
-    result = universal_filter(
+    return universal_filter(
         df=df,
         column=column,
         operator=operator,
@@ -41,5 +35,3 @@ async def filter_data(
         min_value=min_value,
         max_value=max_value
     )
-
-    return result
