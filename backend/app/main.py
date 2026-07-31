@@ -5,6 +5,7 @@ from app.routes import filter
 from app.routes import preview
 from app.routes import cleaning_suggestions
 from app.routes import sorting
+from app.routes import export
 
 app = FastAPI(
     title="AI Data Analyst API",
@@ -18,6 +19,7 @@ app.include_router(filter.router)
 app.include_router(preview.router)
 app.include_router(cleaning_suggestions.router)
 app.include_router(sorting.router)
+app.include_router(export.router)
 
 @app.get("/")
 def home():

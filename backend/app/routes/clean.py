@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.storage.dataset_store import get_dataset
+from app.storage.dataset_store import get_dataset, update_dataset
 
 from app.services.data_cleaning import (
     remove_duplicates,
@@ -29,6 +29,11 @@ async def clean_duplicates(dataset_id: str):
 
     result = remove_duplicates(df)
 
+    update_dataset(
+        dataset_id,
+        result["cleaned_dataframe"]
+    )
+
     return {
         "message": "Duplicate rows removed successfully",
         "removed_duplicates": result["removed_duplicates"],
@@ -52,6 +57,11 @@ async def fill_missing(
 
     result = fill_missing_values(df, value)
 
+    update_dataset(
+        dataset_id,
+        result["cleaned_dataframe"]
+    )
+
     return {
         "message": "Missing values filled successfully",
         "missing_before": result["missing_before"],
@@ -71,6 +81,11 @@ async def drop_missing(dataset_id: str):
         }
 
     result = drop_missing_values(df)
+
+    update_dataset(
+        dataset_id,
+        result["cleaned_dataframe"]
+    )
 
     return {
         "message": "Rows with missing values removed successfully",
@@ -96,6 +111,12 @@ async def rename_columns(
 
     result = rename_column(df, old_name, new_name)
 
+    if result["success"]:
+        update_dataset(
+            dataset_id,
+            result["cleaned_dataframe"]
+        )
+
     return {
         "message": result["message"],
         "success": result["success"]
@@ -118,6 +139,12 @@ async def change_datatype(
         }
 
     result = change_data_type(df, column_name, new_type)
+
+    if result["success"]:
+        update_dataset(
+            dataset_id,
+            result["cleaned_dataframe"]
+        )
 
     return {
         "message": result["message"],

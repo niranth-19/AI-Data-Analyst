@@ -18,3 +18,12 @@ def get_dataset(dataset_id):
 def delete_dataset(dataset_id):
     if dataset_id in datasets:
         del datasets[dataset_id]
+
+
+def update_dataset(dataset_id, df):
+
+    if dataset_id in datasets:
+        datasets[dataset_id] = df
+        return True
+
+    return False
