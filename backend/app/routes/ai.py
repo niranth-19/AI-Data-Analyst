@@ -1,9 +1,12 @@
 from fastapi import APIRouter
 
 from app.storage.dataset_store import get_dataset
+
 from app.services.ai_service import ask_groq
 from app.services.dataset_summary import build_dataset_summary
 from app.services.data_quality import detect_data_quality
+from app.services.chart_parser import parse_chart_request
+from app.services.chart_generator import generate_chart
 
 router = APIRouter(
     prefix="/ai",
@@ -25,6 +28,34 @@ async def chat_with_ai(
             "message": "Dataset not found."
         }
 
+    # -----------------------------
+    # Check if user requested a chart
+    # -----------------------------
+    chart_request = parse_chart_request(
+    question,
+    list(df.columns)
+)
+
+    if chart_request["chart_type"] is not None:
+
+        result = generate_chart(
+            df=df,
+            chart_type=chart_request["chart_type"],
+            x_column=chart_request["x_column"],
+            y_column=chart_request["y_column"]
+        )
+
+        if result["success"]:
+
+            return {
+                "success": True,
+                "type": "chart",
+                "chart": result
+            }
+
+    # -----------------------------
+    # Normal AI Chat
+    # -----------------------------
     summary = build_dataset_summary(df)
     quality = detect_data_quality(df)
 
@@ -58,10 +89,6 @@ User Question:
 {question}
 
 Answer in simple English.
-If the user asks about missing values or unusual records,
-use the information provided above.
 """
 
-    result = ask_groq(prompt)
-
-    return result
+    return ask_groq(prompt)
