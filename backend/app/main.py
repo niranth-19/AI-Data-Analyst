@@ -9,6 +9,7 @@ from app.routes import export
 from app.routes import visualization
 from app.routes import ai
 from app.routes import report
+from app.routes import history
 
 app = FastAPI(
     title="AI Data Analyst API",
@@ -26,6 +27,7 @@ app.include_router(export.router)
 app.include_router(visualization.router)
 app.include_router(ai.router)
 app.include_router(report.router)
+app.include_router(history.router)
 
 @app.get("/")
 def home():

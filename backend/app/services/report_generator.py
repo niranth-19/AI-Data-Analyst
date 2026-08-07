@@ -127,7 +127,7 @@ def generate_report(
     story.append(Spacer(1, 20))
 
     # ==================================================
-    # AI Summary
+    # AI Generated Summary
     # ==================================================
 
     story.append(
@@ -137,12 +137,57 @@ def generate_report(
         )
     )
 
-    story.append(
-        Paragraph(
-            ai_summary,
-            styles["BodyText"]
-        )
-    )
+    story.append(Spacer(1, 10))
+
+    lines = ai_summary.split("\n")
+
+    for line in lines:
+
+        line = line.strip()
+
+        if not line:
+            story.append(Spacer(1, 8))
+            continue
+
+        if line.lower() in [
+            "professional summary",
+            "key findings",
+            "conclusion"
+        ]:
+
+            story.append(
+                Paragraph(
+                    f"<b>{line}</b>",
+                    styles["Heading3"]
+                )
+            )
+
+        elif line.startswith(("1.", "2.", "3.", "4.", "5.")):
+
+            story.append(
+                Paragraph(
+                    f"<b>{line}</b>",
+                    styles["BodyText"]
+                )
+            )
+
+        elif line.startswith("-"):
+
+            story.append(
+                Paragraph(
+                    f"• {line[1:].strip()}",
+                    styles["BodyText"]
+                )
+            )
+
+        else:
+
+            story.append(
+                Paragraph(
+                    line,
+                    styles["BodyText"]
+                )
+            )
 
     story.append(Spacer(1, 20))
 

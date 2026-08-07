@@ -8,6 +8,7 @@ from app.services.dataset_summary import build_dataset_summary
 from app.services.data_quality import detect_data_quality
 from app.services.ai_service import ask_groq
 from app.services.report_generator import generate_report
+from app.history.history_store import save_history
 
 router = APIRouter(
     prefix="/report",
@@ -31,9 +32,43 @@ async def generate_analysis_report(dataset_id: str):
     quality = detect_data_quality(df)
 
     prompt = f"""
-You are an AI Data Analyst.
+You are an expert AI Data Analyst.
 
-Give a short professional summary of this dataset.
+Generate a professional dataset analysis report.
+
+IMPORTANT RULES:
+
+1. Do NOT use Markdown symbols such as **, ##, *, or _.
+2. Return plain text only.
+3. Write in a professional business report style.
+4. Keep the report concise and easy to read.
+5. Use the following exact structure:
+
+Professional Summary
+
+(Write 2-3 short paragraphs describing the dataset.)
+
+Key Findings
+
+1. Data Quality
+- Mention missing values.
+- Mention unusual records or outliers.
+
+2. Dataset Information
+- Mention number of rows.
+- Mention important columns.
+- Mention data types.
+
+3. Statistical Insights
+- Mention averages or important statistics.
+- Mention interesting observations.
+
+4. Recommendations
+- Suggest any useful data cleaning or further analysis.
+
+Conclusion
+
+(Write one short concluding paragraph.)
 
 Dataset Summary:
 {summary}
@@ -54,6 +89,12 @@ Data Quality:
         chart_path=None
     )
 
+    save_history(
+        dataset_name=f"{dataset_id}.csv",
+        action="Report Generated",
+        details="AI Analysis Report generated successfully."
+    )
+
     return {
         "success": True,
         "report_id": report["report_id"],
@@ -67,7 +108,6 @@ async def download_report(report_id: str):
     filepath = f"app/reports/{report_id}.pdf"
 
     if not os.path.exists(filepath):
-
         return {
             "success": False,
             "message": "Report not found."
