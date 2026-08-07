@@ -10,6 +10,10 @@ from app.routes import visualization
 from app.routes import ai
 from app.routes import report
 from app.routes import history
+from app.database.database import engine
+from app.database.models import Base
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="AI Data Analyst API",
