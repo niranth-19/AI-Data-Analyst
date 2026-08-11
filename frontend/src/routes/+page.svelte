@@ -93,12 +93,14 @@
 
     <!-- Hero Section -->
     <section class="hero">
+
         <h2>Analyze Your Data</h2>
 
         <p>
             Upload a CSV or Excel file to generate insights,
             analysis and reports.
         </p>
+
     </section>
 
 
@@ -113,6 +115,7 @@
 
 
         <!-- File Selection -->
+
         <div class="file-input-wrapper">
 
             <input
@@ -126,6 +129,7 @@
 
 
         <!-- Selected File -->
+
         {#if selectedFile}
 
             <div class="selected-file">
@@ -147,6 +151,7 @@
 
 
         <!-- Upload Button -->
+
         <button
             type="button"
             onclick={uploadFile}
@@ -163,12 +168,13 @@
 
 
         <!-- Message -->
+
         {#if uploadMessage}
 
             <div
+                class="message"
                 class:success={uploadSuccess}
                 class:error={!uploadSuccess}
-                class="message"
             >
 
                 {uploadMessage}
@@ -179,6 +185,7 @@
 
 
         <!-- Upload Result -->
+
         {#if uploadSuccess}
 
             <div class="result">
@@ -187,9 +194,12 @@
                     Upload Successful ✅
                 </h3>
 
+
                 <div class="result-item">
 
-                    <strong>Dataset ID</strong>
+                    <strong>
+                        Dataset ID
+                    </strong>
 
                     <p class="dataset-id">
                         {datasetId}
@@ -200,7 +210,9 @@
 
                 <div class="result-item">
 
-                    <strong>Rows</strong>
+                    <strong>
+                        Rows
+                    </strong>
 
                     <p>
                         {rows}
@@ -211,7 +223,9 @@
 
                 <div class="result-item">
 
-                    <strong>Columns</strong>
+                    <strong>
+                        Columns
+                    </strong>
 
                     <p>
                         {columns.length}
@@ -224,7 +238,9 @@
 
                     <div class="columns">
 
-                        <strong>Column Names</strong>
+                        <strong>
+                            Column Names
+                        </strong>
 
                         <div class="column-list">
 
@@ -242,6 +258,16 @@
 
                 {/if}
 
+
+                <!-- VIEW DATASET BUTTON -->
+
+                <a
+                    class="view-button"
+                    href={`/preview?dataset_id=${encodeURIComponent(datasetId)}`}
+                >
+                    View Dataset
+                </a>
+
             </div>
 
         {/if}
@@ -250,6 +276,7 @@
 
 
     <!-- Features -->
+
     <section class="features">
 
         <div class="feature">
@@ -280,7 +307,7 @@
             </h3>
 
             <p>
-                Get useful patterns and data-driven insights.
+                Get useful patterns and analysis insights.
             </p>
 
         </div>
@@ -396,7 +423,8 @@
         color:
             #172033;
 
-        font-weight: 600;
+        font-weight:
+            600;
 
     }
 
@@ -756,6 +784,51 @@
 
         font-size:
             14px;
+
+    }
+
+
+    /* VIEW DATASET */
+
+    .view-button {
+
+        display:
+            block;
+
+        width:
+            fit-content;
+
+        margin:
+            25px auto 0;
+
+        padding:
+            13px 28px;
+
+        background:
+            #16a34a;
+
+        color:
+            white;
+
+        text-decoration:
+            none;
+
+        border-radius:
+            8px;
+
+        font-weight:
+            600;
+
+        text-align:
+            center;
+
+    }
+
+
+    .view-button:hover {
+
+        background:
+            #15803d;
 
     }
 
