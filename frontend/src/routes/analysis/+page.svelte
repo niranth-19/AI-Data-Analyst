@@ -16,6 +16,31 @@ let messageSuccess = $state(false);
 
 let answer = $state("");
 
+type ChartData = {
+    chart_id: string;
+    chart_type: string;
+    file_name: string;
+    download_url: string;
+};
+
+let chart = $state<ChartData | null>(null);
+type ChartStatistics = Record<string, unknown>;
+function formatStatisticValue(value: unknown): string {
+    if (value === null || value === undefined) {
+        return "N/A";
+    }
+
+    if (typeof value === "object") {
+        return JSON.stringify(value, null, 2);
+    }
+
+    return String(value);
+}
+
+let chartStatistics = $state<ChartStatistics | null>(null);
+let chartInsights = $state<string[]>([]);
+let datasetInsights = $state<string[]>([]);
+
 let totalRows = $state(0);
 let totalColumns = $state(0);
 let columnNames = $state<string[]>([]);
@@ -94,7 +119,13 @@ async function askQuestion() {
     }
 
     asking = true;
+
+    // Clear previous result
     answer = "";
+    chart = null;
+    chartStatistics = null;
+    chartInsights = [];
+    datasetInsights = [];
     message = "";
 
     try {
@@ -126,7 +157,7 @@ async function askQuestion() {
         const data = await response.json();
 
         console.log(
-            "AI response:",
+            "FULL AI RESPONSE:",
             data
         );
 
@@ -136,13 +167,52 @@ async function askQuestion() {
                 "Unable to analyze the dataset.";
 
             messageSuccess = false;
+            return;
+        }
+
+        // =====================================
+        // CHART RESPONSE
+        // =====================================
+
+        if (
+            data.type === "chart" &&
+            data.chart
+        ) {
+            chart = {
+                chart_id: data.chart.chart_id,
+                chart_type: data.chart.chart_type,
+                file_name: data.chart.file_name,
+                download_url: data.chart.download_url
+            };
+
+            chartStatistics =
+                data.statistics ?? null;
+
+            chartInsights =
+                Array.isArray(data.insights)
+                    ? data.insights
+                    : [];
+
+            answer = "";
+
+            message =
+                "Chart generated successfully.";
+
+            messageSuccess = true;
 
             return;
         }
 
+        // NORMAL AI RESPONSE
+
         answer =
             data.response ??
             "No answer was returned.";
+
+        datasetInsights =
+            Array.isArray(data.dataset_insights)
+                ? data.dataset_insights
+                : [];
 
         message =
             "AI analysis completed successfully.";
@@ -174,6 +244,9 @@ async function askQuestion() {
 function clearQuestion() {
     question = "";
     answer = "";
+    chart = null;
+    chartStatistics = null;
+    chartInsights = [];
     message = "";
     messageSuccess = false;
 }
@@ -459,6 +532,126 @@ loadDatasetInfo();
                 </div>
 
             </section>
+
+        {/if}
+
+            {#if datasetInsights.length > 0}
+
+                <section class="dataset-insights-card">
+
+                <div class="chart-header">
+
+                    <div class="chart-icon">
+                        💡
+                    </div>
+
+                    <div>
+                        <h2>Dataset Insights</h2>
+
+                        <p>
+                            Automatic insights from your dataset
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="dataset-insights-list">
+
+                    {#each datasetInsights as insight}
+
+                        <div class="dataset-insight">
+                            🔹 {insight}
+                        </div>
+
+                    {/each}
+
+                </div>
+
+            </section>
+
+        {/if}
+
+        {#if chart}
+            <section class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-icon">
+                        📊
+                    </div>
+
+                    <div>
+                        <h2>Generated Chart</h2>
+                        <p>
+                            {chart.chart_type}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chart-image-wrapper">
+                    <img
+                        src={`${API_BASE}${chart.download_url}`}
+                        alt={`${chart.chart_type} chart`}
+                        class="chart-image"
+                    />
+                </div>
+
+                <div class="chart-actions">
+                    <a
+                        class="download-chart"
+                        href={`${API_BASE}${chart.download_url}`}
+                        download
+                    >
+                        ⬇️ Download Chart
+                    </a>
+                </div>
+            </section>
+
+            {#if chartStatistics}
+                <section class="statistics-card">
+                    <div class="chart-header">
+                        <div class="chart-icon">📈</div>
+
+                        <div>
+                            <h2>Chart Statistics</h2>
+                            <p>Key statistics from your dataset</p>
+                        </div>
+                    </div>
+
+                    <div class="statistics-grid">
+                        {#each Object.entries(chartStatistics) as [key, value]}
+                            <div class="statistics-item">
+                                <span>{key.replace(/_/g, " ")}</span>
+
+                                {#if value !== null && typeof value === "object"}
+                                    <pre>{formatStatisticValue(value)}</pre>
+                                {:else}
+                                    <strong>{formatStatisticValue(value)}</strong>
+                                {/if}
+                            </div>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
+
+                {#if chartInsights.length > 0}
+                    <section class="insights-card">
+                        <div class="chart-header">
+                            <div class="chart-icon">💡</div>
+
+                            <div>
+                                <h2>AI Insights</h2>
+                                <p>What the chart tells us</p>
+                            </div>
+                        </div>
+
+                        <div class="insights-list">
+                            {#each chartInsights as insight}
+                                <div class="insight">
+                                    🔹 {insight}
+                                </div>
+                            {/each}
+                        </div>
+                    </section>
+                {/if}
 
         {/if}
 
@@ -956,4 +1149,175 @@ textarea:disabled{
         align-items:flex-start;
     }
 }
+
+.chart-card{
+    background:white;
+    border:1px solid #bfdbfe;
+    border-radius:14px;
+    padding:28px;
+    margin-bottom:25px;
+}
+
+.chart-header{
+    display:flex;
+    align-items:center;
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.chart-icon{
+    font-size:40px;
+}
+
+.chart-header h2{
+    margin:0 0 5px;
+}
+
+.chart-header p{
+    margin:0;
+    color:#64748b;
+    text-transform:capitalize;
+}
+
+.chart-image-wrapper{
+    width:100%;
+    overflow:auto;
+    text-align:center;
+    background:#f8fafc;
+    border-radius:10px;
+    padding:15px;
+    box-sizing:border-box;
+}
+
+.chart-image{
+    max-width:100%;
+    height:auto;
+    display:block;
+    margin:auto;
+}
+
+.chart-actions{
+    margin-top:20px;
+    text-align:right;
+}
+
+.download-chart{
+    display:inline-block;
+    padding:12px 20px;
+    background:#2563eb;
+    color:white;
+    text-decoration:none;
+    border-radius:8px;
+    font-weight:600;
+}
+
+.download-chart:hover{
+    background:#1d4ed8;
+}
+
+.statistics-card,
+.insights-card{
+    background:white;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:28px;
+    margin-bottom:25px;
+}
+
+.statistics-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:15px;
+}
+
+.statistics-item{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:18px;
+}
+
+.statistics-item span{
+    display:block;
+    color:#64748b;
+    margin-bottom:6px;
+}
+
+.statistics-item strong{
+    font-size:20px;
+}
+
+.insights-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.insight{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:15px;
+    line-height:1.5;
+}
+
+@media(max-width:600px){
+    .statistics-grid{
+        grid-template-columns:1fr;
+    }
+}
+
+.statistics-item pre{
+    margin:0;
+    padding:12px;
+    background:white;
+    border:1px solid #e2e8f0;
+    border-radius:8px;
+    font-family:monospace;
+    font-size:13px;
+    line-height:1.5;
+    white-space:pre-wrap;
+    word-break:break-word;
+    overflow-x:auto;
+}
+
+.statistics-item strong{
+    display:block;
+    font-size:20px;
+    text-transform:none;
+}
+
+.statistics-item span{
+    display:block;
+    color:#64748b;
+    margin-bottom:8px;
+    text-transform:capitalize;
+}
+
+.dataset-insights-card{
+    background:white;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:28px;
+    margin-bottom:25px;
+}
+
+.dataset-insights-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.dataset-insight{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:15px;
+    line-height:1.6;
+}
+
+.dataset-insight:hover{
+    background:#f1f5f9;
+}
+
 </style>

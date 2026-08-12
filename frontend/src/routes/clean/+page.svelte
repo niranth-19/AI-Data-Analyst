@@ -1247,6 +1247,28 @@
         </section>
 
 
+        <section class="analysis-section">
+            <div class="analysis-icon">
+                🤖
+            </div>
+
+            <div class="analysis-content">
+                <h2>Ready for AI Analysis?</h2>
+
+                <p>
+                    You can continue with your current dataset.
+                    Cleaning suggestions are optional.
+                </p>
+            </div>
+
+            <a
+                class="analysis-button"
+                href={`/analysis?dataset_id=${encodeURIComponent(datasetId)}`}
+            >
+                ✨ Continue to AI Analysis
+            </a>
+        </section>
+
         <section class="final-card">
 
             <div class="final-icon">
@@ -1998,6 +2020,51 @@
 
 .suggestion-content {
     flex: 1;
+}
+
+.analysis-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 25px;
+    margin: 30px 0;
+}
+
+.analysis-icon {
+    font-size: 45px;
+}
+
+.analysis-content {
+    flex: 1;
+}
+
+.analysis-content h2 {
+    margin: 0 0 7px;
+    font-size: 22px;
+}
+
+.analysis-content p {
+    margin: 0;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.analysis-button {
+    display: inline-block;
+    padding: 13px 22px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.analysis-button:hover {
+    background: #1d4ed8;
 }
 
 </style>
