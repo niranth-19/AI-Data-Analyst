@@ -10,6 +10,7 @@ let datasetId = $derived(
 let question = $state("");
 let loading = $state(true);
 let asking = $state(false);
+let generatingReport = $state(false);
 
 let message = $state("");
 let messageSuccess = $state(false);
@@ -249,6 +250,87 @@ function clearQuestion() {
     chartInsights = [];
     message = "";
     messageSuccess = false;
+}
+
+async function generateReport() {
+
+    if (!datasetId) {
+        message = "Dataset ID is missing.";
+        messageSuccess = false;
+        return;
+    }
+
+    if (generatingReport) {
+        return;
+    }
+
+    generatingReport = true;
+    message = "";
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE}/report/generate?dataset_id=${encodeURIComponent(datasetId)}`,
+            {
+                method: "POST"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `Server returned ${response.status}`
+            );
+        }
+
+        const data = await response.json();
+
+        console.log(
+            "REPORT RESPONSE:",
+            data
+        );
+
+        if (!data.success) {
+
+            message =
+                data.message ??
+                "Unable to generate report.";
+
+            messageSuccess = false;
+            return;
+        }
+
+        message = "Analysis report generated successfully.";
+        messageSuccess = true;
+
+        // Download the generated PDF
+        const downloadUrl =
+            `${API_BASE}${data.download_url}`;
+
+        window.open(
+            downloadUrl,
+            "_blank"
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Report generation error:",
+            error
+        );
+
+        if (error instanceof Error) {
+            message = error.message;
+        } else {
+            message =
+                "Unable to generate analysis report.";
+        }
+
+        messageSuccess = false;
+
+    } finally {
+
+        generatingReport = false;
+    }
 }
 
 loadDatasetInfo();
@@ -654,6 +736,47 @@ loadDatasetInfo();
                 {/if}
 
         {/if}
+
+        <section class="report-card">
+
+            <div class="report-content">
+
+                <div class="report-icon">
+                    📄
+                </div>
+
+                <div>
+                    <h2>Analysis Report</h2>
+
+                    <p>
+                        Generate a PDF report containing
+                        your dataset summary, data quality,
+                        AI analysis and insights.
+                    </p>
+                </div>
+
+            </div>
+
+            <button
+                class="report-button"
+                type="button"
+                onclick={generateReport}
+                disabled={generatingReport}
+            >
+
+                {#if generatingReport}
+
+                    ⏳ Generating Report...
+
+                {:else}
+
+                    📄 Generate & Download Report
+
+                {/if}
+
+            </button>
+
+        </section>
 
         <section class="info-card">
 
@@ -1318,6 +1441,73 @@ textarea:disabled{
 
 .dataset-insight:hover{
     background:#f1f5f9;
+}
+
+.report-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 25px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 25px;
+}
+
+.report-content {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.report-icon {
+    font-size: 42px;
+}
+
+.report-content h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.report-content p {
+    margin: 0;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.report-button {
+    border: none;
+    border-radius: 8px;
+    padding: 13px 22px;
+    background: #2563eb;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.report-button:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.report-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+
+    .report-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .report-button {
+        width: 100%;
+    }
 }
 
 </style>

@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter
 
 from app.storage.dataset_store import get_dataset
@@ -12,12 +14,57 @@ from app.services.chart_insights import generate_chart_insights
 from app.services.analytics_service import analyze_question
 from app.services.dataset_insights import generate_dataset_insights
 
+from app.history.history_store import save_history
+
 
 router = APIRouter(
     prefix="/ai",
     tags=["AI Data Analyst"]
 )
 
+
+# ==========================================================
+# SAVE HISTORY SAFELY
+# ==========================================================
+
+def save_analysis_history(
+    dataset_id: str,
+    question: str,
+    action: str,
+    details: dict
+):
+    """
+    Save an analysis record without breaking the AI request
+    if history saving fails.
+    """
+
+    try:
+
+        save_history(
+            dataset_name=dataset_id,
+            action=action,
+            details=json.dumps(
+                details,
+                ensure_ascii=False
+            )
+        )
+
+        print("HISTORY SAVED SUCCESSFULLY")
+
+    except Exception as error:
+
+        print(
+            "HISTORY SAVE ERROR:",
+            error
+        )
+
+        # Important:
+        # History failure should NOT break AI analysis.
+
+
+# ==========================================================
+# AI CHAT
+# ==========================================================
 
 @router.post("/chat")
 async def chat_with_ai(
@@ -61,7 +108,7 @@ async def chat_with_ai(
     print("==============================\n")
 
     # ======================================================
-    # IF CHART WAS REQUESTED
+    # CHART REQUEST
     # ======================================================
 
     if chart_request["chart_type"] is not None:
@@ -113,7 +160,7 @@ async def chat_with_ai(
         print(result)
 
         # --------------------------------------------------
-        # Show chart error directly
+        # Chart generation failed
         # --------------------------------------------------
 
         if not result["success"]:
@@ -148,6 +195,38 @@ async def chat_with_ai(
             y_column=chart_request["y_column"]
         )
 
+        statistics_data = statistics.get(
+            "statistics",
+            {}
+        )
+
+        insights_data = insights.get(
+            "insights",
+            []
+        )
+
+        # ==================================================
+        # SAVE CHART ANALYSIS TO HISTORY
+        # ==================================================
+
+        save_analysis_history(
+            dataset_id=dataset_id,
+            question=question,
+            action="Chart Analysis",
+            details={
+                "question": question,
+                "type": "chart",
+                "chart_type": chart_request["chart_type"],
+                "x_column": chart_request["x_column"],
+                "y_column": chart_request["y_column"],
+                "chart_id": result.get("chart_id"),
+                "file_name": result.get("file_name"),
+                "download_url": result.get("download_url"),
+                "statistics": statistics_data,
+                "insights": insights_data
+            }
+        )
+
         # ==================================================
         # RETURN CHART RESPONSE
         # ==================================================
@@ -156,18 +235,12 @@ async def chat_with_ai(
             "success": True,
             "type": "chart",
             "chart": result,
-            "statistics": statistics.get(
-                "statistics",
-                {}
-            ),
-            "insights": insights.get(
-                "insights",
-                []
-            )
+            "statistics": statistics_data,
+            "insights": insights_data
         }
 
     # ======================================================
-    # NORMAL ANALYTICAL QUESTIONS
+    # NORMAL ANALYTICAL QUESTION
     # ======================================================
 
     print("NORMAL QUESTION")
@@ -183,16 +256,33 @@ async def chat_with_ai(
         analytical_result
     )
 
-    # ------------------------------------------------------
-    # If Analytics Service can answer directly
-    # ------------------------------------------------------
+    # ======================================================
+    # ANALYTICS SERVICE ANSWER
+    # ======================================================
 
     if analytical_result["success"]:
+
+        answer = analytical_result["answer"]
+
+        # --------------------------------------------------
+        # SAVE NORMAL ANALYSIS TO HISTORY
+        # --------------------------------------------------
+
+        save_analysis_history(
+            dataset_id=dataset_id,
+            question=question,
+            action="AI Analysis",
+            details={
+                "question": question,
+                "type": "text",
+                "response": answer
+            }
+        )
 
         return {
             "success": True,
             "type": "text",
-            "response": analytical_result["answer"],
+            "response": answer,
             "dataset_insights": dataset_insights.get(
                 "insights",
                 []
@@ -257,11 +347,28 @@ For this request, return only a written answer.
     result = ask_groq(prompt)
 
     # ======================================================
-    # ADD AUTOMATIC DATASET INSIGHTS
+    # SAVE GROQ ANSWER TO HISTORY
     # ======================================================
 
     if isinstance(result, dict):
 
+        answer = result.get(
+            "response",
+            ""
+        )
+
+        save_analysis_history(
+            dataset_id=dataset_id,
+            question=question,
+            action="AI Analysis",
+            details={
+                "question": question,
+                "type": "text",
+                "response": answer
+            }
+        )
+
+        # Add automatic dataset insights
         result["dataset_insights"] = dataset_insights.get(
             "insights",
             []
